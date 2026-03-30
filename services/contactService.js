@@ -1,7 +1,7 @@
-const ContactModel = require('../models/ContactModel');
+import ContactModel from '../models/ContactModel.js';
 
 class ContactService {
-    // إضافة رسالة اتصال
+    
     static async addMessage(userId, name, email, message) {
         try {
             await ContactModel.addMessage(userId, name, email, message);
@@ -15,7 +15,6 @@ class ContactService {
         }
     }
     
-    // جلب جميع الرسائل (للمشرف)
     static async getAllMessages() {
         try {
             const messages = await ContactModel.getAllMessages();
@@ -30,4 +29,4 @@ class ContactService {
     }
 }
 
-module.exports = ContactService;
+export default ContactService;

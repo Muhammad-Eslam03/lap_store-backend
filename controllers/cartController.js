@@ -1,4 +1,4 @@
-const CartService = require('../services/cartService');
+import CartService from '../services/cartService.js';
 
 const cartController = {
     async getCart(req, res, next) {
@@ -71,4 +71,4 @@ const cartController = {
     }
 };
 
-module.exports = cartController;
+export default cartController;

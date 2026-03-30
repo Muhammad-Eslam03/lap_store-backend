@@ -1,9 +1,9 @@
-const express = require('express');
+import express from 'express';
 const router = express.Router();
-const cartController = require('../controllers/cartController');
-const auth = require('../middleware/auth');
+import cartController from '../controllers/cartController.js';
+import auth from '../middleware/auth.js';
 
-router.use(auth); // جميع مسارات السلة تحتاج مصادقة
+router.use(auth);
 
 router.get('/', cartController.getCart);
 router.post('/add', cartController.addToCart);
@@ -11,4 +11,4 @@ router.put('/update', cartController.updateCartItem);
 router.delete('/remove/:productId', cartController.removeFromCart);
 router.delete('/clear', cartController.clearCart);
 
-module.exports = router;
+export default router;

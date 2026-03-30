@@ -1,5 +1,5 @@
-const ProductService = require('../services/productService');
-const { validationResult } = require('express-validator');
+import ProductService from '../services/productService.js';
+import { validationResult } from 'express-validator';
 
 const productController = {
     async getAllProducts(req, res, next) {
@@ -74,4 +74,4 @@ const productController = {
     }
 };
 
-module.exports = productController;
+export default productController;

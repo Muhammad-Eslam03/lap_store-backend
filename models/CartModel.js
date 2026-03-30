@@ -1,77 +1,94 @@
-const pool = require('../config/db');
+import supabase from '../config/supabase.js';
 
 class CartModel {
-    // جلب سلة المستخدم
     static async getCartByUser(userId) {
-        const [rows] = await pool.query(`
-            SELECT c.*, p.name, p.price, p.image 
-            FROM cart c 
-            JOIN products p ON c.product_id = p.id 
-            WHERE c.user_id = ?
-            ORDER BY c.id DESC
-        `, [userId]);
-        return rows;
+        const { data, error } = await supabase
+            .from('cart')
+            .select('*, products(name, price, image)')
+            .eq('user_id', userId)
+            .order('id', { ascending: false });
+            
+        if (error) throw error;
+        
+        return data.map(item => ({
+            ...item,
+            name: item.products?.name,
+            price: item.products?.price,
+            image: item.products?.image
+        }));
     }
-
-    // إضافة منتج للسلة
     static async addToCart(userId, productId, quantity) {
-        // التحقق إذا كان المنتج موجود بالفعل
-        const [existing] = await pool.query(
-            'SELECT * FROM cart WHERE user_id = ? AND product_id = ?',
-            [userId, productId]
-        );
+        const { data: existing, error: errExisting } = await supabase
+            .from('cart')
+            .select('*')
+            .eq('user_id', userId)
+            .eq('product_id', productId);
+            
+        if (errExisting) throw errExisting;
 
-        if (existing.length > 0) {
-            // تحديث الكمية
-            const [result] = await pool.query(
-                'UPDATE cart SET quantity = quantity + ? WHERE user_id = ? AND product_id = ?',
-                [quantity, userId, productId]
-            );
-            return result.affectedRows;
-        } else {
-            // إضافة جديدة
-            const [result] = await pool.query(
-                'INSERT INTO cart (user_id, product_id, quantity) VALUES (?, ?, ?)',
-                [userId, productId, quantity]
-            );
-            return result.insertId;
+        if (existing && existing.length > 0) {
+            const { error } = await supabase
+                .from('cart')
+                .update({ quantity: existing[0].quantity + quantity })
+                .eq('user_id', userId)
+                .eq('product_id', productId);
+                
+            if (error) throw error;
+            return 1;
+        } 
+        else {
+            const { data, error } = await supabase
+                .from('cart')
+                .insert([{ user_id: userId, product_id: productId, quantity }])
+                .select();
+                
+            if (error) throw error;
+            return data[0].id;
         }
     }
-
-    // تحديث كمية منتج في السلة
     static async updateCartItem(userId, productId, quantity) {
-        const [result] = await pool.query(
-            'UPDATE cart SET quantity = ? WHERE user_id = ? AND product_id = ?',
-            [quantity, userId, productId]
-        );
-        return result.affectedRows;
+        const { error } = await supabase
+            .from('cart')
+            .update({ quantity })
+            .eq('user_id', userId)
+            .eq('product_id', productId);
+            
+        if (error) throw error;
+        return 1;
     }
-
-    // حذف منتج من السلة
     static async removeFromCart(userId, productId) {
-        const [result] = await pool.query(
-            'DELETE FROM cart WHERE user_id = ? AND product_id = ?',
-            [userId, productId]
-        );
-        return result.affectedRows;
+        const { error } = await supabase
+            .from('cart')
+            .delete()
+            .eq('user_id', userId)
+            .eq('product_id', productId);
+            
+        if (error) throw error;
+        return 1;
     }
-
-    // تفريغ السلة
     static async clearCart(userId) {
-        const [result] = await pool.query('DELETE FROM cart WHERE user_id = ?', [userId]);
-        return result.affectedRows;
+        const { error } = await supabase
+            .from('cart')
+            .delete()
+            .eq('user_id', userId);
+            
+        if (error) throw error;
+        return 1;
     }
-
-    // حساب إجمالي السلة
     static async getCartTotal(userId) {
-        const [rows] = await pool.query(`
-            SELECT SUM(p.price * c.quantity) as total 
-            FROM cart c 
-            JOIN products p ON c.product_id = p.id 
-            WHERE c.user_id = ?
-        `, [userId]);
-        return rows[0].total || 0;
+        const { data, error } = await supabase
+            .from('cart')
+            .select('quantity, products(price)')
+            .eq('user_id', userId);
+            
+        if (error) throw error;
+        
+        let total = 0;
+        for (const item of data) {
+            total += (item.products?.price || 0) * item.quantity;
+        }
+        return total;
     }
 }
 
-module.exports = CartModel;
+export default CartModel;

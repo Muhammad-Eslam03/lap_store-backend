@@ -1,23 +1,24 @@
-const pool = require('../config/db');
+import supabase from '../config/supabase.js';
 
 class ContactModel {
-    // إضافة رسالة اتصال
     static async addMessage(userId, name, email, message) {
-        const [result] = await pool.query(
-            'INSERT INTO contacts (user_id, name, email, message) VALUES (?, ?, ?, ?)',
-            [userId || null, name, email, message]
-        );
-        return result.insertId;
+        const { data, error } = await supabase
+            .from('contacts')
+            .insert([{ user_id: userId || null, name, email, message }])
+            .select();
+            
+        if (error) throw error;
+        return data[0].id;
     }
-
-    // جلب جميع الرسائل (للمشرف)
     static async getAllMessages() {
-        const [rows] = await pool.query(`
-            SELECT * FROM contacts 
-            ORDER BY created_at DESC
-        `);
-        return rows;
+        const { data, error } = await supabase
+            .from('contacts')
+            .select('*')
+            .order('created_at', { ascending: false });
+            
+        if (error) throw error;
+        return data;
     }
 }
 
-module.exports = ContactModel;
+export default ContactModel;

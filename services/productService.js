@@ -1,7 +1,6 @@
-const ProductModel = require('../models/ProductModel');
+import ProductModel from '../models/ProductModel.js';
 
 class ProductService {
-    // جلب جميع المنتجات
     static async getAllProducts() {
         try {
             const products = await ProductModel.getAllProducts();
@@ -15,7 +14,6 @@ class ProductService {
         }
     }
 
-    // جلب منتج بالـ ID
     static async getProductById(id) {
         try {
             const product = await ProductModel.getProductById(id);
@@ -33,8 +31,6 @@ class ProductService {
             throw new Error(`Error fetching product: ${error.message}`);
         }
     }
-
-    // جلب منتجات حسب التصنيف
     static async getProductsByCategory(categoryId) {
         try {
             const products = await ProductModel.getProductsByCategory(categoryId);
@@ -48,10 +44,8 @@ class ProductService {
         }
     }
 
-    // إنشاء منتج جديد
     static async createProduct(productData) {
         try {
-            // التحقق من صحة البيانات
             if (!productData.name || !productData.price) {
                 return {
                     success: false,
@@ -71,8 +65,6 @@ class ProductService {
             throw new Error(`Error creating product: ${error.message}`);
         }
     }
-
-    // تحديث منتج
     static async updateProduct(id, productData) {
         try {
             const existingProduct = await ProductModel.getProductById(id);
@@ -96,7 +88,6 @@ class ProductService {
         }
     }
 
-    // حذف منتج
     static async deleteProduct(id) {
         try {
             const existingProduct = await ProductModel.getProductById(id);
@@ -118,7 +109,6 @@ class ProductService {
         }
     }
 
-    // التحقق من المخزون
     static async checkStock(productId, quantity) {
         try {
             const product = await ProductModel.getProductById(productId);
@@ -146,4 +136,4 @@ class ProductService {
     }
 }
 
-module.exports = ProductService;
+export default ProductService;

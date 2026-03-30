@@ -1,4 +1,4 @@
-const CategoryService = require('../services/categoryService');
+import CategoryService from '../services/categoryService.js';
 
 const categoryController = {
     async getAllCategories(req, res, next) {
@@ -23,4 +23,4 @@ const categoryController = {
     }
 };
 
-module.exports = categoryController;
+export default categoryController;

@@ -1,5 +1,5 @@
-const ContactService = require('../services/contactService');
-const { validationResult } = require('express-validator');
+import ContactService from '../services/contactService.js';
+import { validationResult } from 'express-validator';
 
 const contactController = {
     async addMessage(req, res, next) {
@@ -29,4 +29,4 @@ const contactController = {
     }
 };
 
-module.exports = contactController;
+export default contactController;

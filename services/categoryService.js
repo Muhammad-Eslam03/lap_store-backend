@@ -1,7 +1,7 @@
-const CategoryModel = require('../models/CategoryModel');
+import CategoryModel from '../models/CategoryModel.js';
 
 class CategoryService {
-    // جلب جميع التصنيفات
+
     static async getAllCategories() {
         try {
             const categories = await CategoryModel.getAllCategories();
@@ -14,8 +14,7 @@ class CategoryService {
             throw new Error(`Error fetching categories: ${error.message}`);
         }
     }
-    
-    // جلب تصنيف بالـ ID
+
     static async getCategoryById(id) {
         try {
             const category = await CategoryModel.getCategoryById(id);
@@ -36,4 +35,4 @@ class CategoryService {
     }
 }
 
-module.exports = CategoryService;
+export default CategoryService;

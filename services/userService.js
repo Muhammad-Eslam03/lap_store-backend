@@ -1,81 +1,71 @@
-const UserModel = require('../models/UserModel');
-const jwt = require('jsonwebtoken');
+import UserModel from '../models/UserModel.js';
+import supabase from '../config/supabase.js';
 
 class UserService {
-    // تسجيل مستخدم جديد
+
     static async register(userData) {
         try {
             const { name, email, password, phone } = userData;
-            
-            // التحقق من وجود المستخدم
-            const existingUser = await UserModel.getUserByEmail(email);
-            if (existingUser) {
+        
+            const { data: authData, error: authError } = await supabase.auth.signUp({
+                email,
+                password,
+            });
+
+            if (authError) {
                 return {
                     success: false,
-                    message: 'Email already exists'
+                    message: authError.message
                 };
             }
+
+            const userId = authData.user.id;
+            try {
+                await UserModel.createUser({ id: userId, name, email, phone });
+            } catch (dbError) {
+                console.error("Error creating user profile:", dbError);
+                
+            }
             
-            // إنشاء المستخدم
-            const userId = await UserModel.createUser({ name, email, password, phone });
-            const user = await UserModel.getUserById(userId);
-            
-            // إنشاء JWT token
-            const token = jwt.sign(
-                { id: user.id, email: user.email },
-                process.env.JWT_SECRET,
-                { expiresIn: process.env.JWT_EXPIRE }
-            );
+            const userProfile = await UserModel.getUserById(userId);
             
             return {
                 success: true,
                 data: {
-                    user,
-                    token
+                    user: userProfile || { id: userId, name, email, phone },
+                    token: authData.session?.access_token || null
                 },
-                message: 'User registered successfully'
+                message: 'User registered successfully. Check email for verification if enabled in Supabase.'
             };
         } catch (error) {
             throw new Error(`Error registering user: ${error.message}`);
         }
     }
     
-    // تسجيل الدخول
+
     static async login(email, password) {
         try {
-            // البحث عن المستخدم
-            const user = await UserModel.getUserByEmail(email);
-            if (!user) {
+            const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+                email,
+                password,
+            });
+
+            if (authError) {
                 return {
                     success: false,
-                    message: 'Invalid credentials'
+                    message: 'Invalid credentials or user not found'
                 };
             }
+
+            const userId = authData.user.id;
             
-            // التحقق من كلمة المرور
-            const isValidPassword = await UserModel.verifyPassword(password, user.password);
-            if (!isValidPassword) {
-                return {
-                    success: false,
-                    message: 'Invalid credentials'
-                };
-            }
-            
-            // إنشاء token
-            const token = jwt.sign(
-                { id: user.id, email: user.email },
-                process.env.JWT_SECRET,
-                { expiresIn: process.env.JWT_EXPIRE }
-            );
-            
-            // إزالة كلمة المرور
-            const { password: _, ...userWithoutPassword } = user;
+            const userProfile = await UserModel.getUserById(userId);
             
             return {
                 success: true,
                 data: {
-                    user: userWithoutPassword,
-                    token
+                    user: userProfile || { id: userId, email },
+                    token: authData.session.access_token
                 },
                 message: 'Login successful'
             };
@@ -83,15 +73,28 @@ class UserService {
             throw new Error(`Error logging in: ${error.message}`);
         }
     }
-    
-    // جلب بيانات المستخدم الحالي
-    static async getCurrentUser(userId) {
+
+    static async getCurrentUser(userId, reqUser = null) {
         try {
             const user = await UserModel.getUserById(userId);
             if (!user) {
+                
+                if (reqUser) {
+                    return {
+                        success: true,
+                        data: {
+                            id: reqUser.id,
+                            email: reqUser.email,
+                            name: reqUser.user_metadata?.name || 'User',
+                            phone: reqUser.phone || null,
+                            warning: 'Public profile incomplete'
+                        }
+                    };
+                }
+                
                 return {
                     success: false,
-                    message: 'User not found'
+                    message: 'User profile not found in public database. Please register again or contact support.'
                 };
             }
             
@@ -105,4 +108,4 @@ class UserService {
     }
 }
 
-module.exports = UserService;
+export default UserService;

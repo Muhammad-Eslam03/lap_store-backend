@@ -1,4 +1,4 @@
-const OrderService = require('../services/orderService');
+import OrderService from '../services/orderService.js';
 
 const orderController = {
     async createOrder(req, res, next) {
@@ -35,4 +35,4 @@ const orderController = {
     }
 };
 
-module.exports = orderController;
+export default orderController;

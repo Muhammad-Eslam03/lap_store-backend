@@ -1,13 +1,11 @@
-const OrderModel = require('../models/OrderModel');
-const OrderItemModel = require('../models/OrderItemModel');
-const CartService = require('./cartService');
-const ProductService = require('./productService');
+import OrderModel from '../models/OrderModel.js';
+import OrderItemModel from '../models/OrderItemModel.js';
+import CartService from './cartService.js';
+import ProductService from './productService.js';
 
 class OrderService {
-    // إنشاء طلب جديد
     static async createOrder(userId) {
         try {
-            // جلب محتويات السلة
             const cart = await CartService.getCart(userId);
             if (!cart.success || cart.data.items.length === 0) {
                 return {
@@ -18,8 +16,7 @@ class OrderService {
             
             const cartItems = cart.data.items;
             const total = cart.data.total;
-            
-            // التحقق من المخزون لكل منتج
+
             for (const item of cartItems) {
                 const stockCheck = await ProductService.checkStock(item.product_id, item.quantity);
                 if (!stockCheck.success) {
@@ -30,19 +27,15 @@ class OrderService {
                 }
             }
             
-            // إنشاء الطلب
             const orderId = await OrderModel.createOrder(userId, total);
             
-            // إضافة عناصر الطلب وتحديث المخزون
             for (const item of cartItems) {
                 await OrderItemModel.addOrderItem(orderId, item.product_id, item.quantity, item.price);
                 await ProductService.updateStock(item.product_id, item.quantity);
             }
             
-            // تفريغ السلة
             await CartService.clearCart(userId);
             
-            // جلب الطلب مع تفاصيله
             const order = await OrderModel.getOrderById(orderId, userId);
             const orderItems = await OrderItemModel.getOrderItems(orderId);
             
@@ -59,7 +52,6 @@ class OrderService {
         }
     }
     
-    // جلب جميع طلبات المستخدم
     static async getUserOrders(userId) {
         try {
             const orders = await OrderModel.getUserOrders(userId);
@@ -73,8 +65,7 @@ class OrderService {
             throw new Error(`Error fetching orders: ${error.message}`);
         }
     }
-    
-    // جلب طلب محدد
+
     static async getOrderById(orderId, userId) {
         try {
             const order = await OrderModel.getOrderById(orderId, userId);
@@ -98,8 +89,7 @@ class OrderService {
             throw new Error(`Error fetching order: ${error.message}`);
         }
     }
-    
-    // تحديث حالة الطلب (للمشرف)
+
     static async updateOrderStatus(orderId, status) {
         try {
             const affected = await OrderModel.updateOrderStatus(orderId, status);
@@ -120,4 +110,4 @@ class OrderService {
     }
 }
 
-module.exports = OrderService;
+export default OrderService;

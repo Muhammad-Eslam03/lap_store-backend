@@ -1,72 +1,95 @@
-const pool = require('../config/db');
+import supabase from '../config/supabase.js';
 
 class ProductModel {
-    // جلب جميع المنتجات مع اسم التصنيف
+
     static async getAllProducts() {
-        const [rows] = await pool.query(`
-            SELECT p.*, c.name as category_name 
-            FROM products p 
-            LEFT JOIN categories c ON p.category_id = c.id 
-            ORDER BY p.created_at DESC
-        `);
-        return rows;
+        const { data, error } = await supabase
+            .from('products')
+            .select('*, categories(name)')
+            .order('created_at', { ascending: false });
+        if (error) throw error;
+        
+        return data.map(p => ({
+            ...p,
+            category_name: p.categories?.name
+        }));
     }
-
-    // جلب منتج بواسطة ID
     static async getProductById(id) {
-        const [rows] = await pool.query(`
-            SELECT p.*, c.name as category_name 
-            FROM products p 
-            LEFT JOIN categories c ON p.category_id = c.id 
-            WHERE p.id = ?
-        `, [id]);
-        return rows[0];
+        const { data, error } = await supabase
+            .from('products')
+            .select('*, categories(name)')
+            .eq('id', id)
+            .single();
+            
+        if (error && error.code !== 'PGRST116') throw error;
+        if (!data) return null;
+        
+        return {
+            ...data,
+            category_name: data.categories?.name
+        };
     }
-
-    // جلب منتجات حسب التصنيف
     static async getProductsByCategory(categoryId) {
-        const [rows] = await pool.query(`
-            SELECT * FROM products 
-            WHERE category_id = ?
-            ORDER BY created_at DESC
-        `, [categoryId]);
-        return rows;
+        const { data, error } = await supabase
+            .from('products')
+            .select('*')
+            .eq('category_id', categoryId)
+            .order('created_at', { ascending: false });
+            
+        if (error) throw error;
+        return data;
     }
-
-    // إضافة منتج جديد
     static async createProduct(productData) {
         const { name, description, price, image, stock, category_id } = productData;
-        const [result] = await pool.query(
-            'INSERT INTO products (name, description, price, image, stock, category_id) VALUES (?, ?, ?, ?, ?, ?)',
-            [name, description, price, image, stock, category_id]
-        );
-        return result.insertId;
+        const { data, error } = await supabase
+            .from('products')
+            .insert([{ name, description, price, image, stock, category_id }])
+            .select();
+            
+        if (error) throw error;
+        return data[0].id;
     }
-
-    // تحديث منتج
+    
     static async updateProduct(id, productData) {
         const { name, description, price, image, stock, category_id } = productData;
-        const [result] = await pool.query(
-            'UPDATE products SET name=?, description=?, price=?, image=?, stock=?, category_id=? WHERE id=?',
-            [name, description, price, image, stock, category_id, id]
-        );
-        return result.affectedRows;
+        const { error } = await supabase
+            .from('products')
+            .update({ name, description, price, image, stock, category_id })
+            .eq('id', id);
+            
+        if (error) throw error;
+        return 1; 
     }
 
-    // حذف منتج
+
     static async deleteProduct(id) {
-        const [result] = await pool.query('DELETE FROM products WHERE id=?', [id]);
-        return result.affectedRows;
+        const { error } = await supabase
+            .from('products')
+            .delete()
+            .eq('id', id);
+            
+        if (error) throw error;
+        return 1;
     }
 
-    // تحديث المخزون
     static async updateStock(id, quantity) {
-        const [result] = await pool.query(
-            'UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?',
-            [quantity, id, quantity]
-        );
-        return result.affectedRows;
+        const { data: product, error: fetchError } = await supabase
+            .from('products')
+            .select('stock')
+            .eq('id', id)
+            .single();
+            
+        if (fetchError || !product) throw fetchError || new Error('Product not found');
+        if (product.stock < quantity) return 0;
+
+        const { error } = await supabase
+            .from('products')
+            .update({ stock: product.stock - quantity })
+            .eq('id', id);
+            
+        if (error) throw error;
+        return 1;
     }
 }
 
-module.exports = ProductModel;
+export default ProductModel;

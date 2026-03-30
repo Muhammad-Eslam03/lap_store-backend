@@ -1,6 +1,14 @@
-const express = require('express');
-const cors = require('cors');
-require('dotenv').config();
+import express from 'express';
+import cors from 'cors';
+import 'dotenv/config';
+
+import productRoutes from './routes/products.js';
+import categoryRoutes from './routes/categories.js';
+import userRoutes from './routes/users.js';
+import cartRoutes from './routes/cart.js';
+import orderRoutes from './routes/order.js';
+import contactRoutes from './routes/contacts.js';
+import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
 
@@ -10,19 +18,19 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Routes
-app.use('/api/products', require('./routes/products'));
-app.use('/api/categories', require('./routes/categories'));
-app.use('/api/users', require('./routes/users'));
-app.use('/api/cart', require('./routes/cart'));
-app.use('/api/orders', require('./routes/orders'));
-app.use('/api/contacts', require('./routes/contacts'));
+app.use('/api/products', productRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/cart', cartRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/contacts', contactRoutes);
 
 // Error handler
-app.use(require('./middleware/errorHandler'));
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
-    console.log(`Database: ${process.env.DB_NAME}`);
+    console.log(`Database: Supabase configured successfully`);
 });

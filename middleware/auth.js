@@ -1,6 +1,6 @@
-const jwt = require('jsonwebtoken');
+import supabase from '../config/supabase.js';
 
-module.exports = (req, res, next) => {
+export default async (req, res, next) => {
     const token = req.header('Authorization')?.replace('Bearer ', '');
     
     if (!token) {
@@ -8,10 +8,15 @@ module.exports = (req, res, next) => {
     }
     
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = decoded;
+        const { data: { user }, error } = await supabase.auth.getUser(token);
+        
+        if (error || !user) {
+            return res.status(401).json({ success: false, message: 'Token is not valid' });
+        }
+        
+        req.user = user;
         next();
     } catch (error) {
-        res.status(401).json({ success: false, message: 'Token is not valid' });
+        res.status(401).json({ success: false, message: 'Server error during authentication' });
     }
 };

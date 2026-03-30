@@ -1,8 +1,8 @@
-const express = require('express');
+import express from 'express';
 const router = express.Router();
-const userController = require('../controllers/userController');
-const { body } = require('express-validator');
-const auth = require('../middleware/auth');
+import userController from '../controllers/userController.js';
+import { body } from 'express-validator';
+import auth from '../middleware/auth.js';
 
 const registerValidation = [
     body('name').notEmpty().withMessage('Name is required'),
@@ -15,4 +15,4 @@ router.post('/register', registerValidation, userController.register);
 router.post('/login', userController.login);
 router.get('/me', auth, userController.getCurrentUser);
 
-module.exports = router;
+export default router;

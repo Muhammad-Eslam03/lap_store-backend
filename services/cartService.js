@@ -1,8 +1,8 @@
-const CartModel = require('../models/CartModel');
-const ProductService = require('./productService');
+import CartModel from '../models/CartModel.js';
+import ProductService from './productService.js';
 
 class CartService {
-    // جلب سلة المستخدم
+
     static async getCart(userId) {
         try {
             const cart = await CartModel.getCartByUser(userId);
@@ -20,19 +20,17 @@ class CartService {
             throw new Error(`Error fetching cart: ${error.message}`);
         }
     }
-    
-    // إضافة منتج للسلة
+  
     static async addToCart(userId, productId, quantity) {
         try {
-            // التحقق من المخزون
+
             const stockCheck = await ProductService.checkStock(productId, quantity);
             if (!stockCheck.success) {
                 return stockCheck;
             }
             
             await CartModel.addToCart(userId, productId, quantity);
-            
-            // جلب السلة المحدثة
+    
             const cart = await CartModel.getCartByUser(userId);
             const total = await CartModel.getCartTotal(userId);
             
@@ -49,23 +47,20 @@ class CartService {
             throw new Error(`Error adding to cart: ${error.message}`);
         }
     }
-    
-    // تحديث كمية منتج في السلة
+
     static async updateCartItem(userId, productId, quantity) {
         try {
             if (quantity <= 0) {
                 return await this.removeFromCart(userId, productId);
             }
             
-            // التحقق من المخزون
             const stockCheck = await ProductService.checkStock(productId, quantity);
             if (!stockCheck.success) {
                 return stockCheck;
             }
             
             await CartModel.updateCartItem(userId, productId, quantity);
-            
-            // جلب السلة المحدثة
+    
             const cart = await CartModel.getCartByUser(userId);
             const total = await CartModel.getCartTotal(userId);
             
@@ -82,13 +77,9 @@ class CartService {
             throw new Error(`Error updating cart: ${error.message}`);
         }
     }
-    
-    // حذف منتج من السلة
     static async removeFromCart(userId, productId) {
         try {
             await CartModel.removeFromCart(userId, productId);
-            
-            // جلب السلة المحدثة
             const cart = await CartModel.getCartByUser(userId);
             const total = await CartModel.getCartTotal(userId);
             
@@ -105,8 +96,6 @@ class CartService {
             throw new Error(`Error removing from cart: ${error.message}`);
         }
     }
-    
-    // تفريغ السلة
     static async clearCart(userId) {
         try {
             await CartModel.clearCart(userId);
@@ -126,4 +115,4 @@ class CartService {
     }
 }
 
-module.exports = CartService;
+export default CartService;

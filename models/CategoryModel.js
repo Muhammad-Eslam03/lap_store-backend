@@ -1,17 +1,25 @@
-const pool = require('../config/db');
+import supabase from '../config/supabase.js';
 
 class CategoryModel {
-    // جلب جميع التصنيفات
     static async getAllCategories() {
-        const [rows] = await pool.query('SELECT * FROM categories ORDER BY name');
-        return rows;
+        const { data, error } = await supabase
+            .from('categories')
+            .select('*')
+            .order('name');
+            
+        if (error) throw error;
+        return data;
     }
-
-    // جلب تصنيف بالـ ID
     static async getCategoryById(id) {
-        const [rows] = await pool.query('SELECT * FROM categories WHERE id = ?', [id]);
-        return rows[0];
+        const { data, error } = await supabase
+            .from('categories')
+            .select('*')
+            .eq('id', id)
+            .single();
+            
+        if (error && error.code !== 'PGRST116') throw error;
+        return data;
     }
 }
 
-module.exports = CategoryModel;
+export default CategoryModel;

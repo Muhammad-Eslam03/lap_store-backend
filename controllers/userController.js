@@ -1,5 +1,5 @@
-const UserService = require('../services/userService');
-const { validationResult } = require('express-validator');
+import UserService from '../services/userService.js';
+import { validationResult } from 'express-validator';
 
 const userController = {
     async register(req, res, next) {
@@ -42,7 +42,7 @@ const userController = {
 
     async getCurrentUser(req, res, next) {
         try {
-            const result = await UserService.getCurrentUser(req.user.id);
+            const result = await UserService.getCurrentUser(req.user.id, req.user);
             if (!result.success) {
                 return res.status(404).json(result);
             }
@@ -53,4 +53,4 @@ const userController = {
     }
 };
 
-module.exports = userController;
+export default userController;

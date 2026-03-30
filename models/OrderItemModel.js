@@ -1,25 +1,29 @@
-const pool = require('../config/db');
+import supabase from '../config/supabase.js';
 
 class OrderItemModel {
-    // إضافة عنصر للطلب
     static async addOrderItem(orderId, productId, quantity, price) {
-        const [result] = await pool.query(
-            'INSERT INTO order_items (order_id, product_id, quantity, price) VALUES (?, ?, ?, ?)',
-            [orderId, productId, quantity, price]
-        );
-        return result.insertId;
+        const { data, error } = await supabase
+            .from('order_items')
+            .insert([{ order_id: orderId, product_id: productId, quantity, price }])
+            .select();
+            
+        if (error) throw error;
+        return data[0].id;
     }
-
-    // جلب عناصر الطلب
     static async getOrderItems(orderId) {
-        const [rows] = await pool.query(`
-            SELECT oi.*, p.name, p.image 
-            FROM order_items oi 
-            JOIN products p ON oi.product_id = p.id 
-            WHERE oi.order_id = ?
-        `, [orderId]);
-        return rows;
+        const { data, error } = await supabase
+            .from('order_items')
+            .select('*, products(name, image)')
+            .eq('order_id', orderId);
+            
+        if (error) throw error;
+        
+        return data.map(item => ({
+            ...item,
+            name: item.products?.name,
+            image: item.products?.image
+        }));
     }
 }
 
-module.exports = OrderItemModel;
+export default OrderItemModel;
